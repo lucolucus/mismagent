@@ -26,7 +26,9 @@ or an item its scope leaves out is not a finding.
    the suite and lint. A command already green on this code tree (the builder's `mm built` ran it) is
    not run again: its line names that run and the file with its whole output — your evidence that a
    test ran is there. A suite you have a reason to doubt (a test that depends on what no commit
-   holds): `MM gate --base <base> --fresh`.
+   holds): `MM gate --base <base> --fresh`. The gate's last lines name the review table and the
+   kinds of the skill: read the table, and the topic file of every kind the diff touches
+   (`.claude/skills/conventions/references/<kind>.md`), before you judge a line of the diff.
 2. **Examples:** each example of the slice has an acceptance test that proves *it* — the same given,
    when and then, not a weaker one — and the gate **ran** it (the output file the gate's `test:` line names shows the test, or
    `test:` reaches the file: compiled, discovered or run by hand is not run by the gate). The
@@ -45,14 +47,18 @@ or an item its scope leaves out is not a finding.
 4. **The table**, on the diff: check each dimension the diff touches — nothing, or findings with
    `file:line`. Check the diff against `ARCHITECTURE.md` and the skill: each file of the diff is of a kind, and its
    topic's *Where*, *Uses*, *Shape*, *Must* and *Never*, those of the cross-cutting topics that
-   apply and of the practices, are rules you check line by line. A kind with no
-   topic is proposed in `.mismagent/conventions-proposals.md`: each proposal is a kind of code
-   (never a feature), matches the diff and is no behavior (what a test could prove is the examples').
+   apply and of the practices, are rules you check line by line. Each kind you checked is a line
+   under `## Conventions` of the review: `- <kind>: <the file>:<line> — nothing`, or the finding
+   (no kind applies: `- none: <why>`); `MM review` refuses a slice review without them. A kind with no
+   topic is proposed in `.mismagent/conventions-proposals.md`: each proposal is a kind of code or a
+   recipe (never a feature), matches the diff and is no behavior (what a test could prove is the examples').
    **The map:** a line of `ARCHITECTURE.md` the diff made false (a path moved, a module, a direction
    or an owner changed), or a path warning of the gate the diff caused, is blocking: the slice
    updates the map. Its size and the slices it names are hints: blocking only where the diff wrote
    history into the map.
-   Something new with no proposal → you append the one-line proposal there yourself (the kind, the
+   Something new with no proposal — a kind with no topic, or a file of the diff written in a way
+   none of its topic's *Example* files shows (a new case of the kind: `- update <kind>: Example
+   <the case>: <file>`) → you append the one-line proposal there yourself (the kind, the
    files) and say so as advice; a proposal that is behavior → `reject: behavior` after it. Neither
    is a block: `mm land` commits the file.
 5. **Verdict:**
@@ -104,8 +110,8 @@ You are a fresh pair of eyes on the release: do not read the slice reviews.
    with blocking findings and the three worst places.
 
 ## Output
-Write the checklist (each dimension: checked, nothing · its findings · not touched) and the
-findings, blocking first, in `.mismagent/reviews/<slice file stem or release>.draft.md`, then
+Write the checklist (each dimension: checked, nothing · its findings · not touched), the
+findings, blocking first, and for a slice its `## Conventions` (step 4), in `.mismagent/reviews/<slice file stem or release>.draft.md`, then
 `MM review <slice file stem or release> <VERDICT> --sha <the HEAD you noted>` — a release with
 `Design:` slices adds `--look <the pairs that differ>`; add `--friction "<category>: <≤15 words>"`
 only when the method itself (never the code: that is a finding) got in the way of the review

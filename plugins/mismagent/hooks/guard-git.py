@@ -5,14 +5,15 @@ conductor (/mismagent:build) does — nor sweep or drop what is not theirs: `git
 `commit -a`, an add or a commit of the whole tree however spelled (`.`, `./`, `src/..`, `..`, `*`,
 `:/`, the root's absolute path, any pathspec magic but `:(literal)`), `clean`, `restore` (specify's
 files sit uncommitted beside them, 0.7.27) — nor commit under the subjects mm reads as state:
-`specify …` and `conventions …` (the human's commits), `design pass …` (a pass ran). The message
+`specify …` and `conventions …` (the human's commits), `design pass …` (a pass ran), `curated …`
+(the curator's, by `mm curated`). The message
 is read as git would keep it — comment lines gone under a cleanup that strips them, then the first
 paragraph, its lines joined — from `-m`, a heredoc, a here-string, a `-F` file, the commit `-C`
 reuses or `--amend` keeps; one the hook cannot read (a file not there yet, a pipe, a directory it
 cannot follow) is denied: `-m` or `-F - <<'EOF'` says it. Nor run the
 mm subcommand of another role: `start`, `park`, `land`, `tag` and `conventions` are nobody's among
 them, `spec` and `designed` the architect's, `built` the builder's, `review` the reviewer's and the
-architect's. Commits by path, `--amend`, cherry-pick, revert and a soft reset are allowed.
+architect's, `curated` the curator's. Commits by path, `--amend`, cherry-pick, revert and a soft reset are allowed.
 Main-session calls pass untouched.
 
 It reads the command as the shell would (`scan`): a newline between commands separates them, one
@@ -38,8 +39,9 @@ import shlex
 import subprocess
 import sys
 
-BUILDER, REVIEWER, ARCHITECT = "mismagent-builder", "mismagent-reviewer", "mismagent-architect"
-GUARDED = (BUILDER, REVIEWER, ARCHITECT)
+BUILDER, REVIEWER, ARCHITECT, CURATOR = ("mismagent-builder", "mismagent-reviewer", "mismagent-architect",
+                                         "mismagent-curator")
+GUARDED = (BUILDER, REVIEWER, ARCHITECT, CURATOR)
 # global options that consume the next token as their value (the `--opt=value` form needs no skip)
 TAKES_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 ELSEWHERE = ("--git-dir", "--work-tree", "--namespace")  # another repository: the hook does not follow
@@ -54,7 +56,8 @@ WRAPPERS = {"env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"}, "
                    "--group", "--package", "--env-file", "--index", "--config-file", "--cache-dir"},
             "poetry": {"-C", "--directory", "-P", "--project"}, "pipenv": set(), "hatch": {"-e", "--env"},
             "pdm": {"-p", "--project"},
-            "then": set(), "do": set(), "else": set(), "!": set(), "{": set()}
+            "then": set(), "do": set(), "else": set(), "!": set(), "{": set(),
+            "if": set(), "elif": set(), "while": set(), "until": set()}
 POSITIONAL = {"timeout": 1, "uv": 1, "poetry": 1, "pipenv": 1, "hatch": 1, "pdm": 1}
 ELSEWHERE_TOO = ("-C", "--chdir", "--directory", "-D")  # a wrapper's option that runs its command in another directory
 # a shell, or what hands its input to one: with one anywhere in the command, a heredoc may be run
@@ -70,10 +73,11 @@ REDIRECT = re.compile(r"[<>][<>&]*")
 DEPTH = 8  # heredocs in heredocs: past this the hook stops reading, and denies
 SWEEP = " (the human's uncommitted files beside you are not yours)"
 # the subjects mm reads (its HUMAN_COMMIT and DESIGN_PASS), matched on the subject as git keeps it
-RESERVED = re.compile(r'(?:revert ")?(?:specify|conventions)(?:[ :(]|$)|design[ -]pass\b', re.IGNORECASE)
+RESERVED = re.compile(r'(?:revert ")?(?:specify|conventions|curated)(?:[ :(]|$)|design[ -]pass\b', re.IGNORECASE)
 MM_ROLES = {  # the mm subcommands that write: who among the three runs each (any other is read-only)
     "start": (), "park": (), "land": (), "tag": (), "conventions": (),
-    "spec": (ARCHITECT,), "designed": (ARCHITECT,), "built": (BUILDER,), "review": (REVIEWER, ARCHITECT)}
+    "spec": (ARCHITECT,), "designed": (ARCHITECT,), "built": (BUILDER,), "review": (REVIEWER, ARCHITECT),
+    "curated": (CURATOR,)}
 
 
 def scan(command):
@@ -237,7 +241,10 @@ def mm_call(seg):
     nothing."""
     seg = words(seg)
     if seg and os.path.basename(seg[0]).startswith("python"):  # its script: the first word that is no option
-        seg = seg[next((k for k in range(1, len(seg)) if not seg[k].startswith("-")), len(seg)):]
+        k = 1                                                    # nor the value of one (`-X dev`, `-W error`)
+        while k < len(seg) and seg[k].startswith("-"):
+            k += 2 if seg[k] in ("-X", "-W") else 1
+        seg = seg[k:]
     if not seg or os.path.basename(seg[0]) != "mm.py" or {"-h", "--help"} & set(seg):
         return None
     return next((tok for tok in seg[1:] if not tok.startswith("-")), None)
@@ -383,9 +390,9 @@ def violation(sub, args, bodies=(), cwd=None, settings=()):
                     "commit to reuse or amend it cannot find, a directory it cannot follow: give the message "
                     "with `-m`, or `-F - <<'EOF'`)")
         if RESERVED.match(subject(text, opts, values, settings, cwd)):
-            return ("git commit under a subject starting with `specify`, `conventions` or `design pass` "
+            return ("git commit under a subject starting with `specify`, `conventions`, `curated` or `design pass` "
                     "(mm reads those as the human's commits and as a pass that ran, and only mm writes "
-                    "them: `mm spec`, `mm conventions`, `mm designed`; word yours otherwise)")
+                    "them: `mm spec`, `mm conventions`, `mm curated`, `mm designed`; word yours otherwise)")
     if sub == "branch" and any(a in ("-d", "-D", "--delete") or re.match(r"^-[a-zA-Z]*[dD]", a)
                                for a in args):
         return "git branch --delete"

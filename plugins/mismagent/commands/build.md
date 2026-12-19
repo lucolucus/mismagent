@@ -46,7 +46,8 @@ the review at HEAD):
 |---|---|
 | `skeleton` | dispatch **mismagent-architect** with `MODE: skeleton` and mm's reason |
 | `catalog` | dispatch **mismagent-architect** with `MODE: catalog` and mm's reason |
-| `start` | `MM start <slice>` (it prints the new path), then dispatch **mismagent-builder** with that file; with `proposals`, add `FOR-HUMAN: /mismagent:conventions — <n> proposal(s); the flow goes on, the release waits for them` |
+| `curate` | dispatch **mismagent-curator** with mm's reason; when its `COMMIT:` names one, `FOR-HUMAN: skill — <its WROTE and FIXED lines> (<that commit>): yours to correct, /mismagent:conventions`. The flow does not wait for the human |
+| `start` | `MM start <slice>` (it prints the new path), then dispatch **mismagent-builder** with that file; with `proposals`, add `FOR-HUMAN: /mismagent:conventions — <n> proposal(s) the curator left to you; the flow goes on, the release waits for them` |
 | `build` · `resume` | dispatch **mismagent-builder** with the slice file (`resume`: say its work was interrupted; it continues from the tree) |
 | `review` | dispatch **mismagent-reviewer** with `MODE: slice` and the slice file |
 | `rework` | dispatch **mismagent-builder** with the slice file and the `review` file |
@@ -59,7 +60,7 @@ the review at HEAD):
 | `conventions` | print `NEEDS-HUMAN: /mismagent:conventions` with mm's reason, and stop |
 | `confirm` | if `$ARGUMENTS` holds `--confirm <that release>`: `MM tag <release>`, with `--why "<their words>"` when they gave one (a DESIGN-PASS review is tagged only with it: mm records the reason as a decision). Else print `NEEDS-HUMAN: confirm <release>` with the release review's verdict and its findings (and the screens beside their artboards in `.mismagent/shots/<release>/`, if any; a review with `LOOK:` over 0: "the look pairs that differ are yours: confirm with `--why`"), then the first two lines of `MM log --release <release>` (the method's friction, the slices' rounds) — a DESIGN-PASS: "confirm with `--why`, or ask for a design pass" — and stop |
 | `idle` | report the reason (e.g. the next release needs `/mismagent:specify`) and stop |
-| `wait` | specify is writing beside the build (mm names the files, and `minutes` since its last write): do nothing; under `/loop` come back in two minutes, else report. Past 30 minutes, `FOR-HUMAN:` once — a spec file left uncommitted, with the files |
+| `wait` | someone is writing beside the build — specify, or the conventions skill before the curator starts (mm names the files, and `minutes` since the last write): do nothing; under `/loop` come back in two minutes, else report. Past 30 minutes, `FOR-HUMAN:` once — a spec file left uncommitted, with the files |
 
 Each agent runs on the model its definition names; pass none, except `model: opus` for a `rework`
 whose `k` is 2 or more.
@@ -87,8 +88,8 @@ A slice is blocked when its `## Question` has no `## Answer`. You neither guess 
    write in the slice file the options, the strongest argument for each and your recommendation;
    dispatch **mismagent-challenger** with `MODE: doubt` and the slice file, and write its verdict
    under your recommendation as `### Challenge` (a RESHAPE that names a better option: put it
-   first, keep yours). An option only the human's files can carry out (agents cannot edit the
-   conventions skill, the examples, the artboards) is the human's step, made ready: for the skill,
+   first, keep yours). An option only the human's files can carry out (a rule of the conventions
+   skill, the examples, the artboards) is the human's step, made ready: for the skill,
    its exact change in `.mismagent/conventions-proposals.md` if not there yet. Commit; print
    `NEEDS-HUMAN: <slice file> — <the decision, in a few words>` and stop. A doubt about the stack itself → print
    `NEEDS-HUMAN: /mismagent:specify stack <slice file>` (its stack review answers the slice).

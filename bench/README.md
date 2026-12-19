@@ -128,3 +128,15 @@ the feature folder given holds (a folder whose `integrated/` was not kept report
 A scenario fixes its hypotheses, phases, budgets, stop rules, simulated-user policy and external
 acceptance **before** the run. `scenarios/cassa-structured/` (three releases, a change request, a
 second feature): read `scenario.md`, then `run-scenario.sh <run-dir> [--from <phase>]`.
+
+# reads.py — what the agents open, from transcripts
+
+`reads.py` counts, per project, the builders, slice reviewers and release reviewers whose tool
+calls name the project's conventions skill and the review table, with their median seconds and
+tool calls. It is the number 0.7.30 is decided on (slice reviews that opened no topic: 23 of 23).
+
+```
+python3 bench/reads.py ~/.claude/projects/<escaped-project-path>... [--json]
+```
+
+A file opened is not a rule applied: the count only says who could not have checked.

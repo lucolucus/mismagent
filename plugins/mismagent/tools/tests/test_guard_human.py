@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -72,6 +73,30 @@ class GuardHuman(unittest.TestCase):
         for agent in ("mismagent-builder", "mismagent-reviewer", "mismagent-architect",
                       "mismagent:mismagent-architect"):
             self.assertEqual(decide("/r/REQUISITI.md", agent=agent), "deny", agent)
+
+    def test_the_curator_writes_the_skill_and_nothing_else_of_the_humans(self):
+        for agent in ("mismagent-curator", "mismagent:mismagent-curator"):
+            for path in ("/r/.claude/skills/conventions/SKILL.md", ".claude/skills/conventions/references/errors.md",
+                         "/r/.claude/skills/conventions/references/recipes/add-a-tool.md", "/r/.mismagent/design-notes.md"):
+                self.assertEqual(decide(path, agent=agent), "allow", (agent, path))
+            for path in ("/r/REQUISITI.md", "/r/.mismagent/examples/cart.md", "/r/.mismagent/design/Main.png",
+                         "/r/docs/requirements-v2.md"):
+                self.assertEqual(decide(path, agent=agent), "deny", (agent, path))
+            for path in ("/r/.claude/skills/conventions/../../../REQUISITI.md",  # out of the skill by `..`
+                         ".claude/skills/conventions/../../.mismagent/examples/cart.md",
+                         "/r/.claude/skills/conventions/references/requirements-v2.md"):
+                self.assertEqual(decide(path, agent=agent), "deny", (agent, path))
+        for agent in ("mismagent-builder", "mismagent-reviewer", "mismagent-architect"):  # as before: only it
+            self.assertEqual(decide("/r/.claude/skills/conventions/references/errors.md", agent=agent), "deny", agent)
+
+    def test_a_link_in_the_skill_that_leads_out_of_it_is_no_skill_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            skill = os.path.join(d, ".claude/skills/conventions/references")
+            os.makedirs(skill)
+            os.makedirs(os.path.join(d, ".mismagent/examples"))
+            os.symlink(os.path.join(d, ".mismagent/examples"), os.path.join(skill, "out"))
+            self.assertEqual(decide(os.path.join(skill, "out", "cart.md"), agent="mismagent-curator"), "deny")
+            self.assertEqual(decide(os.path.join(skill, "errors.md"), agent="mismagent-curator"), "allow")
 
     def test_main_session_and_other_agents_allowed(self):
         self.assertEqual(decide("/r/REQUISITI.md", agent=None), "allow")

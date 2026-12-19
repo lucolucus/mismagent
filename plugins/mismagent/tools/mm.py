@@ -39,20 +39,26 @@ line on stderr) · 2 usage. Files, parsed line by line (forgiving about whitespa
     (lines rot: name the symbol), a `slice NN` (history is git's) and more than max_map_chars
   .mismagent/reviews/{<slice-stem>,<release>}-<k>.md: VERDICT:, SHA:, LOOK: (a release: the
     artboard pairs that differ), FRICTION: — written by `mm review`
-    (it refuses when HEAD moved since the reviewer read it); "at HEAD" = SHA (>= 7 hex) is a prefix of HEAD
+    (it refuses when HEAD moved since the reviewer read it); "at HEAD" = SHA (>= 7 hex) is a prefix of HEAD;
+    a slice's PASS or REWORK has `## Conventions`: `- <kind>: <a file of the diff> — nothing | the finding`
+    per kind of the skill the diff touches, or `- none: <why>`
   .mismagent/design-notes.md: one note per `- ` line (a numbered or paragraph line is warned: it
     escapes the count), `- RISK` a wrong result outside a diff; over NOTES_LIMIT with no refactor
     ready -> `design-pass`, and after a pass that left them -> `idle` (the human decides); a pass is the
     commit `mm designed` makes (`design pass …`; typed by hand, `Design pass`/`design-pass` too) ·
     <acceptance>/**: markers EX-<n> (not E501)
-  .mismagent/conventions-proposals.md: one proposal per `- ` line (create or update a topic;
-    `- now ` = decided before the next slice starts)
+  .mismagent/conventions-proposals.md: one proposal per `- ` line (create or update a topic or a
+    recipe): a plain one is the curator's to write from the code (`curate`); `- ask ` = the curator
+    left it to the human (it rides on `start`, decided before the release review); `- now ` = the
+    human decides it before the next slice starts
   .mismagent/stack-reviews/N-status.md: `state:` open|decided|done — any not done holds `next`
     (`idle`): the stack is in question until specify's review and its handoff are finished
-  .claude/skills/conventions/**.md: the project's conventions skill, written with the human in
-    /mismagent:conventions; every `path` it cites must exist (a topic's: those under ## Example);
-    a references/ topic is one kind of code, with ## Where, Uses, Shape, Must, Never, Example; a
-    references/practices/ topic is how the work is done, with ## Must, Never. SKILL.md lists each
+  .claude/skills/conventions/**.md: the project's conventions skill, written by the curator from the
+    landed code and by the human in /mismagent:conventions; every `path` it cites must exist (a topic's
+    and a recipe's: those under ## Example); a references/ topic is one kind of code, with ## Where, Uses,
+    Shape, Must, Never, Example; a references/practices/ topic is how the work is done, with ## Must,
+    Never; a references/recipes/ topic is a gesture slices repeat across kinds, with ## When, Steps,
+    Example, linked from SKILL.md (an unlisted one no builder finds). SKILL.md lists each
     kind under one of `## Kinds — local`, `## Kinds — cross-cutting`, `## Kinds — tests` (what the
     release review checks: hotspots, one traced path per topic, the gate running the tests); a
     plain `## Kinds` is warned, not refused
@@ -113,7 +119,7 @@ Design choices:
   a set per round in git grew a repository by hundreds of MB), so the reviewer judges the pair, never
   the diff alone; a release's pairs are rendered by `mm shot` and the set the human confirmed is
   committed by `tag`, force-added past a .gitignore. Shots of slices still tracked are warned.
-- The conventions skill is a catalog of kinds of code and practices. A topic that is neither (its
+- The conventions skill is a catalog of kinds of code, practices and recipes. A topic that is none (its
   sections missing), or a done model slice with no skill and no proposal -> `catalog` (the architect
   proposes the whole catalog as `- now ` lines) before anything else, even a slice in doing: the gate
   stays red until it lands; once proposed -> `conventions`.
@@ -145,10 +151,23 @@ Design choices:
 - Look is accepted on the record: a release review names the artboard pairs that differ (`--look`,
   required when a slice of the release has Design:); `tag` needs `--why` for those as for a
   DESIGN-PASS — a look difference alone is no DESIGN-PASS.
-- Agents only propose conventions. A done model slice and no skill yet -> `conventions` before the
-  next slice starts, and so does a `- now ` proposal (a stack migration's transition); the others
-  ride on `start` (`proposals`: the human is told, the flow
-  goes on) and -> `conventions` only when no slice can start or before a release is reviewed.
+- Builders, reviewers and the architect only propose conventions; the curator writes them. A plain
+  proposal and no slice doing -> `curate` (before `start`, before a release review): the curator
+  writes or fixes the skill from the landed code — a topic, a recipe, or nothing — and `mm curated`
+  commits it (subject `curated …`; never with a slice doing: that slice's gate would read it as a
+  change to the human's file), refusing a skill that does not hold together or missing, and
+  marking `- ask ` every plain proposal still there, so the same curation is never asked twice.
+  The human reads it after, and corrects it in /mismagent:conventions: the flow does not wait.
+  `- ask ` (a rule only the human changes) rides on `start` (`proposals`: the human is told) and
+  -> `conventions` only when no slice can start or before a release is reviewed; `- now ` (a
+  catalog, a stack migration's transition, adopted code) -> `conventions` before the next slice
+  and before the curator. A done model slice, no skill and no plain proposal -> `conventions` or
+  `catalog` as before.
+- A slice review shows the conventions it checked: `gate --base` names the kinds of the skill and
+  the review table, and `review` refuses a PASS or a REWORK of a slice whose `## Conventions` names
+  no kind with a file of the diff (or `- none: <why>`), or a kind the skill does not have. It
+  proves a line was written, not a topic read: the release review's fresh eyes bound it, as for
+  `Built:`. No well-formed kind in the skill, or no file changed outside .mismagent/: nothing asked.
 - `spec` is the human's commit beside a build (specify in another session, this checkout): the spec
   paths only (brief, event storm, releases, examples, slices/todo, decisions, design, stack reviews),
   with the subject check --base reads as the human's. It refuses a spec that does not hold together
@@ -228,6 +247,7 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 NOTES, REVIEWS = M + "/design-notes.md", M + "/reviews"
 TOPIC_SECTIONS = ("Where", "Uses", "Shape", "Must", "Never", "Example")  # a topic is one kind of code
 PRACTICE_SECTIONS = ("Must", "Never")  # references/practices/: how the work is done here
+RECIPE_SECTIONS = ("When", "Steps", "Example")  # references/recipes/: a gesture slices repeat across kinds
 SKILL, PROPOSALS = ".claude/skills/conventions", M + "/conventions-proposals.md"
 STACK_REVIEWS = M + "/stack-reviews"
 SPEC = (BRIEF, M + "/event-storm.md", RELEASES, EXAMPLES, OLD_EXAMPLES, M + "/slices/todo", M + "/decisions",
@@ -241,6 +261,7 @@ MAP = "ARCHITECTURE.md"
 # `mm conventions` and `mm designed` commit their own paths whole, and of the paths they share with specify, a
 # builder or each other only the files the caller names: a folder says nothing of whose its files are
 DECIDED, DECIDED_NAMED = (SKILL, PROPOSALS, NOTES), (M + "/decisions", MAP)  # the conventions session's
+CURATED = (SKILL, PROPOSALS)  # the curator's: the skill it wrote from the code, the proposals it handled
 PASSED, PASSED_NAMED = (NOTES, PROPOSALS), (MAP, M + "/decisions", M + "/slices/todo", RELEASES)  # a design pass's
 
 IGNORED_DIRTY = (REVIEWS + "/", NOTES, PROPOSALS, SHOTS + "/")
@@ -833,6 +854,18 @@ def shoot(stem, refs):
 def count_items(rel):
     return sum(1 for line in read(rel).splitlines() if line.lstrip().startswith("- "))
 
+HUMANS = re.compile(r"^\s*- (now|ask) ")  # a proposal the human decides; any other is the curator's
+
+UNFINISHED = "- curate: unfinished — `mm curated` refused the skill as it is on disk: make it hold, then `mm curated` again"
+
+def unfinished():
+    """A curation `mm curated` refused: its work is on disk, uncommitted, and the line it left asks for it again."""
+    return any(l.startswith("- curate:") for l in read(PROPOSALS).splitlines())
+
+def plain_proposals():
+    """The proposals the curator has not seen: neither `- now ` nor `- ask `."""
+    return sum(1 for line in read(PROPOSALS).splitlines() if line.lstrip().startswith("- ") and not HUMANS.match(line))
+
 def release_order(exs, sls):
     tokens = [e["release"] for e in exs] + [s["release"] for s in sorted(sls, key=lambda s: s["num"])]
     return [r for r in dict.fromkeys(tokens) if r]
@@ -979,12 +1012,22 @@ def decide():
         return act("review", "%d file(s) changed since mm start, built (round %d), no review at HEAD"
                    % (len(work), s["built"]), **one)
 
-    if model_done and not has_skill:
-        return act("conventions", "the model slice is done and there is no conventions skill yet")
     if spec_dirt():
         return act("wait", writing(), minutes=spec_age())
-    if urgent:
+    if urgent:  # what the human decides first may change what the curator writes
         return decide_them()
+    plain = plain_proposals()
+    if plain:  # the skill follows the code without waiting for the human: they read it after
+        theirs = [p for p in dirty_files() if p.startswith(SKILL + "/")]
+        if theirs and not unfinished():  # the curator would commit their half-written change with its own
+            stamps = [os.path.getmtime(os.path.join(ROOT, f)) for f in theirs if os.path.exists(os.path.join(ROOT, f))]
+            return act("wait", "someone is writing the conventions skill (%s uncommitted; `mm conventions` commits a "
+                       "session's): the curator starts from a committed skill" % ", ".join(theirs),
+                       minutes=int((time.time() - max(stamps)) // 60) if stamps else 0)
+        return act("curate", "%d proposal(s) in %s the curator has not seen: it writes or fixes the skill from "
+                   "the landed code" % (plain, PROPOSALS), proposals=plain)
+    if model_done and not has_skill:
+        return act("conventions", "the model slice is done and there is no conventions skill yet")
     tagged = tags()
     order = release_order(exs, sls)
     for rel in order:
@@ -1292,19 +1335,24 @@ def run_check(base=None, release=None):
     errors_cat, warning_cat = categories()
     errors += errors_cat
     warnings += warning_cat + map_warnings(cfg) + tracked_shots(sls)
+    index = read(SKILL + "/SKILL.md")
     for rel in (r for r in walk(SKILL) if r.endswith(".md")):
-        text, practice = read(rel), "/references/practices/" in "/" + rel
+        text = read(rel)
         if "/references/" in "/" + rel:
-            missing, need = topic_missing(rel), PRACTICE_SECTIONS if practice else TOPIC_SECTIONS
+            (what, need), missing = topic_form(rel), topic_missing(rel)
             if missing:
-                errors.append("%s: no ## %s (a %s has ## %s)" % (rel, ", ## ".join(missing),
-                              "practice" if practice else "kind of code", ", ## ".join(need)))
-            if not practice:  # Where names folders to come: only Example cites files that must exist
+                errors.append("%s: no ## %s (a %s has ## %s)" % (rel, ", ## ".join(missing), what, ", ## ".join(need)))
+            if what == "recipe" and os.path.relpath(rel, SKILL).replace(os.sep, "/") not in TOPIC_LINK.findall(
+                    sections(index).get("Recipes", "")):
+                errors.append("%s: not linked from %s/SKILL.md (## Recipes, one line: when → the file): no builder "
+                              "finds it" % (rel, SKILL))
+            if what != "practice":  # Where and Steps name folders to come: only Example cites files that must exist
                 text = sections(text).get("Example", "")
         for cited in set(CITED.findall(text)):
             if ("/" in cited or os.path.splitext(cited)[1] in SOURCE_EXT) and not any(
                     os.path.exists(os.path.join(ROOT, d, cited)) for d in ("", SKILL)):
-                errors.append("%s: cites %s, which does not exist (update the skill)" % (rel, cited))
+                errors.append("%s: cites %s, which does not exist (a backticked path is one from the root: update "
+                              "it, or write a name that is no path without backticks)" % (rel, cited))
     return errors, warnings
 
 def map_warnings(cfg):
@@ -1348,12 +1396,20 @@ def tracked_shots(sls):
             % (len(old), ", ".join(old[:3]) + (", …" if len(old) > 3 else ""),
                " ".join("%s/%s" % (SHOTS, o) for o in old))]
 
+def kind_files():
+    """The topics of the skill that are kinds of code (references/, practices and recipes excluded), well formed or not."""
+    return sorted(r for r in walk(SKILL) if r.endswith(".md") and "/references/" in "/" + r
+                  and "/references/practices/" not in "/" + r and "/references/recipes/" not in "/" + r)
+
+def kinds():
+    """{name: path} of the well-formed kinds: what a slice review names (a malformed one is the catalog's)."""
+    return {os.path.splitext(os.path.basename(r))[0]: r for r in kind_files() if not topic_missing(r)}
+
 def categories():
     """-> (errors, warnings): every kind topic of the skill listed under exactly one `## Kinds — <category>`
     of SKILL.md; a skill with no category yet is one warning (the human splits it in /mismagent:conventions)."""
     secs = sections(read(SKILL + "/SKILL.md"))
-    kinds = sorted(r for r in walk(SKILL) if r.endswith(".md") and "/references/" in "/" + r
-                   and "/references/practices/" not in "/" + r)
+    kinds = kind_files()
     listed = {}
     for title, body in secs.items():
         m = KIND_SECTION.fullmatch(title.strip())
@@ -1372,10 +1428,17 @@ def categories():
     return errors, []
 
 def topic_missing(rel):
-    """The sections a topic of the conventions skill lacks: a kind of code, or a practice."""
+    """The sections a topic of the conventions skill lacks: a kind of code, a practice or a recipe."""
     secs = sections(read(rel))
-    need = PRACTICE_SECTIONS if "/references/practices/" in "/" + rel else TOPIC_SECTIONS
-    return [s for s in need if s not in secs]
+    return [s for s in topic_form(rel)[1] if s not in secs]
+
+def topic_form(rel):
+    """-> (what a topic is, the sections it has), by its folder under references/."""
+    if "/references/practices/" in "/" + rel:
+        return "practice", PRACTICE_SECTIONS
+    if "/references/recipes/" in "/" + rel:
+        return "recipe", RECIPE_SECTIONS
+    return "kind of code", TOPIC_SECTIONS
 
 def old_topics():
     return [r for r in walk(SKILL) if r.endswith(".md") and "/references/" in "/" + r and topic_missing(r)]
@@ -1621,9 +1684,61 @@ def gate(base=None, fresh=False):
     print("gate: green (%d s)" % took)
     return took + reused
 
+REVIEW_TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "skills", "craft", "references", "review-table.md")
+CONVENTIONS_LINE = "`- <kind>: <a file of the diff>:<line> — nothing | the finding` (none applies: `- none: <why>`)"
+TOPIC_LINE = re.compile(r"^(\s*)[-*]\s+[`*_]*([\w.-]+)[`*_]*\s*:[`*_]*\s*(.*)$")
+
+def names_one(rest, changed):
+    """True when the text names a file of the diff: its whole path, or the end of it (the name alone too)
+    when no other file of the diff ends so — a path of its own, never one that only shares the name
+    (`other/lib.rs`, `mylib.rs` beside a changed `core/lib.rs`)."""
+    for token in re.findall(r"[\w./-]+", rest):
+        t = (token[2:] if token.startswith("./") else token).rstrip(".")
+        if t and (t in changed or len([f for f in changed if f.endswith("/" + t)]) == 1):
+            return True
+    return any(re.search(r"(?<![\w./-])%s(?![\w/-])" % re.escape(f), rest)  # a path the tokens cut: a space in it
+               for f in changed if re.search(r"[^\w./-]", f))
+
 def cmd_gate(a):
     gate(a.base, a.fresh)
+    if a.base:  # the slice review's gate: what it reads next, said where every reviewer looks
+        print("review table: %s" % REVIEW_TABLE)
+        names = sorted(kinds())
+        if names:
+            print("conventions: %d kind(s) in %s/references/ (%s) — read the topic of each kind this diff touches; "
+                  "the review names them under `## Conventions`, %s" % (len(names), SKILL, ", ".join(names), CONVENTIONS_LINE))
     return 0
+
+def conventions_checked(body, base):
+    """What a slice review's `## Conventions` lacks, or None: a line per kind of the skill the diff touches,
+    each naming a file of the diff, or `- none: <why>`; never a kind the skill does not have."""
+    known = kinds()
+    if not known:
+        return None
+    if not (base and ancestor(base)):  # a diff it cannot read is not an empty one
+        return "Base %s is not an ancestor of HEAD: the review's diff cannot be told" % (base[:12] or "(none)")
+    changed = [f for f in git("diff", "--name-only", "-z", "%s..HEAD" % base, "--", ".", ":(exclude)" + M).split("\0") if f]
+    if not changed:
+        return None
+    how = "one line per kind of the skill this diff touches, %s; kinds: %s (%s/references/<kind>.md)" % (
+        CONVENTIONS_LINE, ", ".join(sorted(known)), SKILL)
+    found = [m.groups() for m in map(TOPIC_LINE.match, sections(body).get("Conventions", "").splitlines()) if m]
+    top = min((len(indent.expandtabs(4)) for indent, _, _ in found), default=0)  # a nested line is a detail of the one above
+    lines = [(name, rest) for indent, name, rest in found if len(indent.expandtabs(4)) == top]
+    if not lines:
+        return "the review has no line under `## Conventions`: " + how
+    unknown = sorted({name for name, _ in lines if name.lower() != "none" and name not in known})
+    if unknown:
+        return "`## Conventions` names %s, no kind of the skill: %s" % (", ".join(unknown), how)
+    for name, rest in lines:
+        if name.lower() == "none":
+            if not rest.strip(" \t`*_.—–-"):
+                return "`- none:` says why no kind of the skill applies to this diff"
+        elif not names_one(rest, changed):
+            return ("`- %s:` names no file of the diff (%s..HEAD): the file you checked against that topic — its path as "
+                    "`git diff --name-only` gives it — with its line" % (name, base[:9]))
+    return None
 
 def move(s, state):
     """Moves the slice's file on disk; the commit (`publish`) records the move and reconciles the index."""
@@ -1834,6 +1949,53 @@ def cmd_conventions(a):
     print(committed_as("conventions %s" % note, "conventions", *done))
     return 0
 
+def hand_over():
+    """Marks `- ask ` the plain proposals still in the file: the curator left them to the human.
+    -> (how many, the file as it was — what a refused commit puts back — or None when none changed)."""
+    try:
+        with open(os.path.join(ROOT, PROPOSALS), encoding="utf-8", newline="") as f:  # the line ends as they are
+            text = f.read()
+    except (OSError, UnicodeDecodeError):
+        return 0, None
+    lines = [l for l in text.splitlines(keepends=True) if not l.startswith("- curate:")]  # mm's own line, of a refusal
+    out = [re.sub(r"^(\s*)- ", r"\1- ask ", l) if l.lstrip().startswith("- ") and not HUMANS.match(l) else l
+           for l in lines]
+    left = sum(1 for a, b in zip(out, lines) if a != b)
+    if "".join(out) == text:
+        return 0, None
+    snap = snapshot(PROPOSALS)
+    with open(os.path.join(ROOT, PROPOSALS), "w", encoding="utf-8", newline="") as f:
+        f.write("".join(out))
+    return left, snap
+
+def cmd_curated(a):
+    note = " ".join(a.note.split())
+    need(note, "curated: say what you wrote, fixed or left (`commands: Shape as the code has it; recipe "
+               "add-a-tool written; 1 left to the human`)")
+    with locked():
+        # between slices only: a slice's gate reads a change to the skill since its Base as someone's who is
+        # not the human (`not_the_humans`), and its review reads the skill its builder read
+        doing = [x["stem"] for x in slices() if x["state"] == "doing"]
+        need(not doing, "%s is in doing: the skill changes between slices, never under one" % ", ".join(doing))
+        need(os.path.isfile(os.path.join(ROOT, SKILL, "SKILL.md")), "no %s/SKILL.md: the first curation writes the "
+             "skill (its frontmatter, the kinds by category) before it is committed" % SKILL)
+        left, snap = hand_over()
+        try:  # checked whether or not anything changed: a skill that cites a file since moved is the curator's to fix
+            bad = [e for e in run_check()[0] if SKILL + "/" in e]
+            need(not bad, "the skill does not hold together (a builder's gate reads the same tree):\n%s" % "\n".join(bad))
+            done = commit_beside(CURATED, "curated %s" % note, "skill", "the skill does not hold together")
+        except Refused:
+            if snap:
+                restore(PROPOSALS, snap)
+            if not plain_proposals():  # the curator took its lines out and its work is on disk, uncommitted:
+                with open(os.path.join(ROOT, PROPOSALS), "a", encoding="utf-8") as f:  # `next` asks for it again
+                    f.write(("" if read(PROPOSALS).endswith("\n") or not read(PROPOSALS) else "\n") + UNFINISHED + "\n")
+            raise
+    print(committed_as("curated %s" % note, "skill", *done))
+    if left:
+        print("%d proposal(s) left to the human, marked `- ask `: they ride on `start`" % left)
+    return 0
+
 def cmd_designed(a):
     note = " ".join(a.note.split())
     need(note, "designed: say what the pass did (`R1: 2 refactor slices, 3 notes dropped`, `R1: nothing to pay down`)")
@@ -1937,6 +2099,9 @@ def cmd_review(a):
     if not a.body:  # a draft left by an earlier, refused attempt is not this review
         need(os.path.getmtime(draft) >= int(git("log", "-1", "--format=%ct", heads[-1]).strip()),
              "%s was written before HEAD: write the review of the code at HEAD" % os.path.relpath(draft, ROOT))
+    if mine and v in ("PASS", "REWORK"):  # DIRECT is the architect's order, not a review of the diff
+        lacks = conventions_checked(body, mine["base"])
+        need(not lacks, lacks)
     k = max((r["k"] for r in reviews(target)), default=0) + 1
     rel = "%s/%s-%d.md" % (REVIEWS, target, k)
     os.makedirs(os.path.join(ROOT, REVIEWS), exist_ok=True)
@@ -2109,6 +2274,11 @@ SUBCOMMANDS = (  # name, help, positional argument (name, help) or a --json flag
      "design notes whole; a decision or ARCHITECTURE.md only when named; with --slice that slice's file — in an "
      "index of its own, subject `conventions <note>`; the rest of the tree stays; nothing to commit is fine",
      ("note", "what was decided, e.g. `errors: topic updated; logging: rejected`")),
+    ("curated", "the curator's work is done: commit the conventions skill and the proposals, in an index of its "
+     "own, subject `curated <note>`; refuses a skill that does not hold together (check's errors on it) and "
+     "a slice in doing; a plain proposal still in the file is marked `- ask `: the human's, and `next` does "
+     "not ask for the same curation again",
+     ("note", "what was written, fixed or left, e.g. `commands: Shape as the code; recipe add-a-tool`")),
     ("designed", "the architect's design pass is done: commit the design notes and the proposals, and the files "
      "it names of what it wrote (ARCHITECTURE.md, decisions, slices in todo, release files), in an index of its "
      "own, subject `design pass <note>` — an empty commit when the pass changed nothing, so `next` does not ask "
@@ -2121,7 +2291,8 @@ SUBCOMMANDS = (  # name, help, positional argument (name, help) or a --json flag
     ("land", "doing -> done, commit (PASS at HEAD, clean tree, gate green)",
      ("slice", "slice stem (NN-name), its number, or its path")),
     ("gate", "run check, then test and lint from CLAUDE.md ## mismagent (--base: the slice's files too); a "
-     "command already green on this code tree is not run again: its run and its output are named", None),
+     "command already green on this code tree is not run again: its run and its output are named; with --base it "
+     "ends with what the slice review reads: the review table and the kinds of the conventions skill", None),
     ("shot", "render the screens of a slice's or a release's artboards (Design:) with the project's "
      "shot command, into .mismagent/shots/<target>/; prints each pair",
      ("target", "slice stem or number, or release token")),

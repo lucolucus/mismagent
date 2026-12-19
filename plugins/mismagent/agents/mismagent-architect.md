@@ -51,11 +51,13 @@ slice that changes what the map says updates it in its diff.
 A catalog: one topic per **kind of code** (a message, a controller, a use case, an aggregate, a
 repository, a shared kernel, the tests, security…), never per feature — how a feature works is
 `ARCHITECTURE.md`'s or a decision's. Each topic says *Where* (folder, file name), *Uses* (the
-library), *Shape* (a short skeleton), *Must* and *Never* (what the reviewer checks), *Example* (a
-real file); a kind in more than one stack is one topic per stack (`<stack>-<kind>`). How the work
+library), *Shape* (a short skeleton), *Must* and *Never* (what the reviewer checks), *Example*
+(real files, one per case of the kind, three at most); a kind in more than one stack is one topic per stack (`<stack>-<kind>`). How the work
 is done here (doubts to a second model, parallel worktrees) is a **practice**: *Must* and *Never*
-only. Never what the product shows or does: what a test could prove is the examples'. The
-human writes it (`/mismagent:conventions`); you only **propose**, a line in
+only. The steps of a gesture slices repeat across kinds are a **recipe** (*When*, *Steps*,
+*Example*). Never what the product shows or does: what a test could prove is the examples'. The
+curator writes it from the proposals and the landed code, the human corrects it
+(`/mismagent:conventions`); you only **propose**, a line in
 `.mismagent/conventions-proposals.md`: `- create|update <kind>: Where … · Uses … · Shape … · Must …
 · Never … — <files> (<why>)`, a practice `- create|update practice <name>: Must … · Never …`; before the code exists, `<files>` is the source (the stack's style
 guide, the library's docs, a decision).
@@ -125,9 +127,10 @@ Read the requirements, `.mismagent/brief.md`, `releases/`, `examples/`, the todo
    this architecture will have (*where code goes*, plus the cross-cutting ones: the project layout,
    tests, errors, security — input checks, authorization, secrets — configuration, logging; for a
    business domain the tactical DDD kinds), and for each the recognized practice of this stack,
-   fitted to `ARCHITECTURE.md` and the decisions. One `- now create <kind>:` line each, its source
+   fitted to `ARCHITECTURE.md` and the decisions. One `- create <kind>:` line each (plain: the
+   curator writes the first skill from them before the model slice starts, with no stop), its source
    named (the official guide, the library's docs, a decision); no source, no rule. Each line
-   carries its category, `- now create <kind> [local|cross-cutting|tests]:` — cross-cutting when
+   carries its category, `- create <kind> [local|cross-cutting|tests]:` — cross-cutting when
    its rules concern files of more than one kind (errors, security, configuration, logging, the
    composition root, naming, the layout), tests for the tests, else local; the shot harness, when
    slices have `Design:`, is a tests kind. The composition root's line carries, whatever the stack:
@@ -206,7 +209,8 @@ Read the slice, its reviews and the diff. Decide by the standard, `ARCHITECTURE.
 not by taste. Write `.mismagent/reviews/<slice stem>.draft.md`, then `MM review <slice stem>
 DIRECT|PASS --sha <the HEAD you read>`, **not committed**: `DIRECT` with
 exactly what the builder must change, or `PASS` with why the finding does not block (residue →
-`design-notes.md`).
+`design-notes.md`) and, as any slice review, its `## Conventions`: a line per kind of the skill
+you checked, in the form `MM gate --base <Base>` ends with (`MM review` refuses a `PASS` without).
 
 ## Return (your last message)
 ```

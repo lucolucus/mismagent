@@ -22,7 +22,9 @@ rework: fix every blocking finding in it, nothing else.
 2. The `conventions` skill, if it exists — how each kind of code is written here: the topic of
    every kind you will write or touch (a message, a controller…) and the cross-cutting topics that
    apply (security, errors, tests…), and the practices. Follow their *Where*, *Uses*, *Shape*, *Must* and *Never*, copy
-   their *Example*; they win over your habits.
+   their *Example* (the file of your case, when it names more than one); they win over your habits.
+   Then the recipe of what your slice does, when `SKILL.md` lists one under `## Recipes`: its
+   steps, in its order.
 3. The `## Progress` of the last three slices in `.mismagent/slices/done/` — what they learned.
 4. Your slice file (path in the dispatch) and the rows of `.mismagent/examples/` it names.
 5. The code you will touch and its tests. Existing code is the first place to look for what you need.
@@ -45,10 +47,22 @@ Load the `craft` skill and follow its loop. For this slice:
    yet (a model slice: all of them): do it well, then propose it in
    `.mismagent/conventions-proposals.md`, one line: `- create|update <kind> [local|cross-cutting|tests]:
    Where … · Shape … · the Must or Never the code shows — <your files> (<why>)` (cross-cutting: its
-   rules concern files of more than one kind); *Uses* and *Example* are filled with
-   the human in `/mismagent:conventions`. A topic is a kind of code, never a feature. A rule is
+   rules concern files of more than one kind); the curator writes the topic from your files
+   once the slice has landed. **A new case of a kind** — the topic is there, and you
+   had to work out a way of writing that kind none of its *Example* files shows (the first use
+   case in a transaction, the first paginated repository): `- update <kind>: Example <the case>:
+   <your file> (<what the current ones do not show>)`, with the *Must* or *Never* it adds, if any.
+   A case is how the code is written, one the next builder would work out again; a feature that
+   kind now serves is none. **A recipe** — across three or more kinds you had to work out an order
+   of steps no topic gives, and a later slice will take it again (a new tool of a module, a new
+   screen from its artboard): `- create recipe <gesture>: When … · Steps <in order, each the file
+   and its kind> — <your files>`; one you followed and found wrong or short: `- update recipe
+   <gesture>: …`. **A topic behind the code** — its *Shape*, *Where* or *Example* says what the
+   code no longer has, or it cost you a wrong turn: `- update <kind>: <what it says> → <what the
+   code has> — <the file>`. A topic is a kind of code, never a feature. A rule is
    what no acceptance test sees: where code goes, its names, its shape. What a test could prove (the product
-   shows, does, refuses) is behavior: its examples', never a rule. The human decides after the slice.
+   shows, does, refuses) is behavior: its examples', never a rule. The curator writes it after
+   the slice; what changes a rule it leaves to the human.
 5. **A slice with `Design:`** — its screens look like those artboards. Read each image before
    building: sizes, spacing, colours, radii, fonts and components are the artboard's, never the
    toolkit's default. `python3 "${CLAUDE_PLUGIN_ROOT}/tools/mm.py" shot <slice>` renders your

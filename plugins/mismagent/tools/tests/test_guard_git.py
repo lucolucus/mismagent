@@ -138,6 +138,17 @@ class GuardGit(unittest.TestCase):
         for part in ("specify", "conventions", "design pass", "mm spec", "mm conventions", "mm designed",
                      "the human's commits"):
             self.assertIn(part, reason)
+        for agent in ("mismagent-builder", "mismagent-curator"):  # the curator's subject is mm's too: `mm curated`
+            self.assertEqual(decide("git commit -m 'curated errors: by hand'", agent=agent), "deny", agent)
+        self.assertEqual(decide("git commit -m 'curated the list of tools'"), "deny")
+        for hidden in ("if git commit -m 'curated errors'; then true; fi", "while git commit -m 'specify R2'; do break; done",
+                       "if false; then :; elif git commit -m 'conventions x'; then :; fi"):
+            self.assertEqual(decide(hidden), "deny", hidden)  # a condition runs its command like any other
+        mm = 'tools/mm.py curated "x"'
+        for python in ("python3 ", "python3 -X dev ", "python3 -W error -X dev -B "):
+            self.assertEqual(decide(python + mm), "deny", python)
+            self.assertEqual(decide(python + mm, agent="mismagent-curator"), "allow", python)
+        self.assertEqual(decide("git commit -m 'tools: curated list'"), "allow")
 
     def test_the_subject_is_what_git_would_keep_of_the_message(self):
         for cmd in ('git commit -qm "\n\nSpecify forged" -- .mismagent/examples/cart.md',  # blank lines go
@@ -288,7 +299,8 @@ class GuardGit(unittest.TestCase):
         mm = 'python3 "${CLAUDE_PLUGIN_ROOT}/tools/mm.py" '
         allowed = {"mismagent-builder": ("built 01 --friction none", "shot 01"),
                    "mismagent-reviewer": ("review 01 PASS --sha abc1234", "shot R1"),
-                   "mismagent-architect": ('spec "stack review 2"', 'designed "R1: nothing"', "review 01 DIRECT --sha a")}
+                   "mismagent-architect": ('spec "stack review 2"', 'designed "R1: nothing"', "review 01 DIRECT --sha a"),
+                   "mismagent-curator": ('curated "errors: written from src/cart.py"',)}
         for agent, own in allowed.items():
             for call in own + ("gate --base abc1234", "check", "status", "next --json", "log"):
                 self.assertEqual(decide(mm + call, agent=agent), "allow", (agent, call))

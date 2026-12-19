@@ -550,9 +550,9 @@ class Next(Repo):
     def test_proposals_ride_on_start(self):
         self.done_release()
         self.slice("02-more", examples="EX-2")
-        self.write(".mismagent/conventions-proposals.md", "# Proposals\n\n- create errors: typed errors (`src/cart.py`)\n")
+        self.write(".mismagent/conventions-proposals.md", "# Proposals\n\n- ask create errors: typed errors (`src/cart.py`)\n")
         self.commit()
-        d = self.next()
+        d = self.next()  # what the curator left to the human rides; a plain one is the curator's first (Curate)
         self.assertEqual((d["action"], d["slice"], d["proposals"]), ("start", "02-more", 1))
         self.write(".mismagent/conventions-proposals.md", "# Proposals\n")
         self.commit()
@@ -571,6 +571,9 @@ class Next(Repo):
         self.done_release()
         self.write(".mismagent/conventions-proposals.md", "- create errors: typed errors\n")
         self.commit()
+        self.assertEqual(self.next()["action"], "curate")  # the curator first, then what it left: the human's
+        self.write(".mismagent/conventions-proposals.md", "- ask create errors: typed errors\n")
+        self.commit()
         d = self.next()
         self.assertEqual((d["action"], d["proposals"]), ("conventions", 1))
         self.write(".mismagent/conventions-proposals.md", "")
@@ -583,7 +586,7 @@ class Next(Repo):
         self.write(rel, self.read(rel).replace("Examples:", "After: 09\nExamples:"))
         self.commit()
         self.assertEqual(self.next()["action"], "idle")
-        self.write(".mismagent/conventions-proposals.md", "- create errors: typed errors\n")
+        self.write(".mismagent/conventions-proposals.md", "- ask create errors: typed errors\n")
         self.commit()
         self.assertEqual(self.next()["action"], "conventions")
 
@@ -605,7 +608,10 @@ class Next(Repo):
         self.assertIn("no conventions skill and no proposal", d["reason"])
         self.write(".mismagent/conventions-proposals.md", "- create errors: Where src/ · Must typed\n")
         self.commit()
-        d = self.next()
+        self.assertEqual(self.next()["action"], "curate")  # a plain proposal: the curator writes the skill from it
+        self.write(".mismagent/conventions-proposals.md", "- ask create errors: Where src/ · Must typed\n")
+        self.commit()
+        d = self.next()  # only what is the human's, and still no skill
         self.assertEqual(d["action"], "conventions")
         self.assertIn("no conventions skill", d["reason"])
 
@@ -3095,6 +3101,347 @@ class Conventions(Repo):
         self.assertEqual(self.mm("spec", "nothing")[0], 0)
         self.assertEqual(self.git("diff", "--cached"), staged)  # not the entry that publish found: not mm's
         self.assertFalse(os.path.exists(os.path.join(self.dir, ".git", "mismagent.cut")))
+
+
+class ReviewNamesTheConventions(Repo):
+    """A slice review names the kinds of the skill it checked the diff against: `mm gate --base` says
+    which there are, `mm review` refuses a PASS or a REWORK that names none with a file of the diff."""
+
+    def skilled(self):
+        for kind in ("use-case", "errors"):
+            self.write(".claude/skills/conventions/references/%s.md" % kind, TOPIC % kind)
+        self.write(".claude/skills/conventions/references/practices/pairing.md", "# p\n\n## Must\n- x\n## Never\n- y\n")
+        self.write(".claude/skills/conventions/SKILL.md", "---\nname: conventions\n---\n\n## Kinds — local\n"
+                   "- use-case → `references/use-case.md`\n\n## Kinds — cross-cutting\n- errors → `references/errors.md`\n")
+        self.commit("conventions: the skill")
+        self.started()
+        return self.work()
+
+    def review(self, verdict, sha, conventions, *more):
+        self.write(".mismagent/reviews/01-cart.draft.md", "No blocking finding.\n\n" + conventions)
+        return self.mm("review", "01-cart", verdict, "--sha", sha, *more)
+
+    def test_the_gate_names_the_kinds_and_the_table_for_the_review(self):
+        sha = self.skilled()
+        base = parse_base(self.read(".mismagent/slices/doing/01-cart.md"))
+        code, out, err = self.mm("gate", "--base", base)
+        self.assertEqual(code, 0, err)
+        self.assertRegex(out, r"review table: \S*skills/craft/references/review-table\.md")
+        self.assertTrue(os.path.isfile(re.search(r"review table: (.+)", out).group(1)))
+        self.assertIn("conventions: 2 kind(s) in .claude/skills/conventions/references/ (errors, use-case)", out)
+        self.assertNotIn("pairing", out)
+        self.assertNotIn("conventions:", self.mm("gate")[1])  # the builder's and land's gate: no review follows
+
+    def test_a_review_without_the_conventions_is_refused_and_writes_nothing(self):
+        sha = self.skilled()
+        for verdict in ("PASS", "REWORK"):
+            code, _, err = self.review(verdict, sha, "")
+            self.assertEqual(code, 1)
+            self.assertIn("no line under `## Conventions`", err)
+            self.assertIn("kinds: errors, use-case", err)
+        self.assertEqual(os.listdir(os.path.join(self.dir, ".mismagent/reviews")), ["01-cart.draft.md"])
+
+    def test_a_kind_named_with_a_file_of_the_diff_is_accepted(self):
+        sha = self.skilled()
+        code, out, err = self.review("PASS", sha, "## Conventions\n- use-case: `src/cart.py`:1 — nothing\n"
+                                                  "- **errors**: cart.py:1 swallows the error, blocking\n")
+        self.assertEqual(code, 0, err)
+        self.assertIn("- use-case: `src/cart.py`:1", self.read(".mismagent/reviews/01-cart-1.md"))
+
+    def test_none_needs_its_reason(self):
+        sha = self.skilled()
+        self.assertIn("says why", self.review("PASS", sha, "## Conventions\n- none:\n")[2])
+        code, _, err = self.review("PASS", sha, "## Conventions\n- none: the diff is a fixture, no kind of code\n")
+        self.assertEqual(code, 0, err)
+
+    def test_a_kind_the_skill_lacks_or_a_file_outside_the_diff_is_refused(self):
+        sha = self.skilled()
+        err = self.review("PASS", sha, "## Conventions\n- repository: src/cart.py:1 — nothing\n")[2]
+        self.assertIn("names repository, no kind of the skill", err)
+        err = self.review("PASS", sha, "## Conventions\n- use-case: not touched\n")[2]
+        self.assertIn("`- use-case:` names no file of the diff", err)
+        err = self.review("REWORK", sha, "## Conventions\n- pairing: src/cart.py:1 — nothing\n")[2]
+        self.assertIn("names pairing, no kind of the skill", err)  # a practice is no kind
+        for foreign in ("other/cart.py:1", "mycart.py:1", "src/cart.pyc", "/abs/src/cart.py.bak"):
+            err = self.review("PASS", sha, "## Conventions\n- errors: %s — nothing\n" % foreign)[2]
+            self.assertIn("`- errors:` names no file of the diff", err, foreign)
+
+    def test_the_file_by_its_path_its_end_or_its_name_when_one_file_has_it(self):
+        self.skilled()
+        self.write("src/app/cart.py", "y = 1\n")
+        self.write("src/my cart.py", "z = 1\n")
+        sha = self.work(code="x = 3\n", msg="two files named cart.py")
+        err = self.review("PASS", sha, "## Conventions\n- errors: cart.py:1 — nothing\n")[2]
+        self.assertIn("names no file of the diff", err)  # two files end so: which one?
+        self.write("cart.py", "w = 1\n")
+        sha = self.work(code="x = 4\n", msg="and one at the root: its whole path is its name")
+        self.assertEqual(self.review("REWORK", sha, "## Conventions\n- errors: cart.py:1 — nothing\n")[0], 0)
+        sha = self.work(code="x = 5\n", msg="next round")
+        for named in ("app/cart.py:1", "`./src/cart.py`:1", "see src/app/cart.py.", "`src/my cart.py`:1"):
+            code, _, err = self.review("REWORK", sha, "## Conventions\n- errors: %s — nothing\n" % named)
+            self.assertEqual(code, 0, (named, err))
+            sha = self.work(code="x = %d\n" % len(named), msg="next round")
+
+    def test_markdown_around_a_line_and_details_under_it(self):
+        sha = self.skilled()
+        self.assertIn("says why", self.review("PASS", sha, "## Conventions\n- **none:**\n")[2])
+        self.assertIn("says why", self.review("PASS", sha, "## Conventions\n- `none`: —\n")[2])
+        code, _, err = self.review("PASS", sha, "## Conventions\n\n  - **errors:** `src/cart.py`:1 swallows it\n"
+                                                "    - Must: propagate the error\n    - fix: raise\n")
+        self.assertEqual(code, 0, err)
+
+    def test_a_base_that_cannot_be_read_is_no_empty_diff(self):
+        sha = self.skilled()
+        rel = ".mismagent/slices/doing/01-cart.md"
+        self.write(rel, re.sub(r"Base: \w+", "Base: " + "0" * 40, self.read(rel)))
+        sha = self.commit("a Base no commit has")
+        code, _, err = self.review("PASS", sha, "")
+        self.assertEqual(code, 1)
+        self.assertIn("is not an ancestor of HEAD", err)
+
+    def test_the_second_round_and_a_body_file_follow_the_same_rule(self):
+        sha = self.skilled()
+        self.assertEqual(self.review("REWORK", sha, "## Conventions\n- errors: src/cart.py:1 broad catch\n")[0], 0)
+        sha = self.work(code="x = 2\n", msg="rework")
+        body = os.path.join(tempfile.mkdtemp(prefix="mm-body-"), "review.md")  # outside the tree: it stays clean
+        self.addCleanup(shutil.rmtree, os.path.dirname(body), True)
+        with open(body, "w", encoding="utf-8") as f:
+            f.write("all good\n")
+        code, _, err = self.mm("review", "01-cart", "PASS", "--sha", sha, "--body", body)
+        self.assertEqual(code, 1)
+        self.assertIn("no line under `## Conventions`", err)
+        with open(body, "w", encoding="utf-8") as f:
+            f.write("all good\n\n## Conventions\n- errors: src/cart.py:1 — nothing\n")
+        code, out, err = self.mm("review", "01-cart", "PASS", "--sha", sha, "--body", body)
+        self.assertEqual((code, out.strip()), (0, ".mismagent/reviews/01-cart-2.md"), err)
+        self.assertEqual(self.next()["action"], "land")
+
+    def test_the_architects_direct_and_a_release_review_are_as_before(self):
+        sha = self.skilled()
+        self.assertEqual(self.review("DIRECT", sha, "")[0], 0)
+        self.acceptance("test_cart.py", "# EX-1\n# EX-2\n")
+        sha = self.commit("the rest")
+        self.assertEqual(self.mm("built", "01-cart", "--friction", "none")[0], 0)
+        sha = self.head()
+        self.assertEqual(self.review("PASS", sha, "## Conventions\n- use-case: test_cart.py — nothing\n")[0], 0)
+        self.assertEqual(self.mm("land", "01-cart")[0], 0)
+        self.write(".mismagent/slices/done/02-rest.md",
+                   slice_text(examples="EX-2").replace("Examples", "Base: abc1234\nExamples"))
+        self.commit("R0 whole")
+        self.write(".mismagent/reviews/R0.draft.md", "healthy\n")
+        code, _, err = self.mm("review", "R0", "HEALTHY", "--sha", self.head())
+        self.assertEqual(code, 0, err)
+
+    def test_a_skill_with_no_well_formed_kind_asks_nothing(self):
+        self.started()
+        self.work()
+        self.write(".claude/skills/conventions/references/old.md", "# old\n\n## Rules\n- x\n")
+        sha = self.commit("an old topic: the catalog's, and `next` asks for it before anything else")
+        self.assertEqual(self.review("PASS", sha, "")[0], 0)
+
+    def test_a_diff_with_no_file_outside_mismagent_asks_nothing(self):
+        for kind in ("use-case",):
+            self.write(".claude/skills/conventions/references/%s.md" % kind, TOPIC % kind)
+        self.started()
+        self.write(".mismagent/slices/doing/01-cart.md", self.read(".mismagent/slices/doing/01-cart.md") + "\n## Progress\n- x\n")
+        sha = self.commit("progress only")
+        self.assertEqual(self.review("REWORK", sha, "")[0], 0)
+
+
+class Curate(Repo):
+    """A plain proposal is the curator's: `next` says `curate` between slices, `mm curated` commits the skill
+    it wrote from the code and marks `- ask ` what it left to the human — the flow never waits for them."""
+
+    PROPOSALS = ".mismagent/conventions-proposals.md"
+
+    def landed(self, proposals):
+        """A slice done, another ready, these proposals pending."""
+        self.done_release()
+        self.slice("02-more", examples="EX-2")
+        self.write(self.PROPOSALS, proposals)
+        self.commit("landed")
+
+    def curated(self, *args):
+        return self.mm("curated", *(args or ("errors: written from src/cart.py",)))
+
+    def test_plain_proposals_go_to_the_curator_before_the_next_slice_and_the_release_review(self):
+        self.landed("# Proposals\n\n- create errors: Where src/ · Must typed — src/cart.py\n  - update use-case: nested\n")
+        d = self.next()
+        self.assertEqual((d["action"], d["proposals"]), ("curate", 2))
+        self.assertIn("the curator", d["reason"])
+
+    def test_curated_commits_the_skill_and_what_is_left_rides_as_ask(self):
+        self.landed("- create errors: Where src/ · Must typed — src/cart.py\r\n- update use-case: loosen the Must (ask: which way)\r\n"
+                    "- now update db: the human's\r\n- ask create logging: the human's, from before\r\n")
+        path = os.path.join(self.dir, self.PROPOSALS)
+        with open(path, "w", encoding="utf-8", newline="") as f:  # the curator carried the first out and left the second
+            f.write("- update use-case: loosen the Must (ask: which way)\r\n- now update db: the human's\r\n"
+                    "- ask create logging: the human's, from before\r\n")
+        self.write(".claude/skills/conventions/references/errors.md", TOPIC % "errors")
+        self.write(".claude/skills/conventions/SKILL.md", "---\nname: conventions\n---\n\n## Kinds — cross-cutting\n"
+                   "- errors → `references/errors.md`\n")
+        self.write("src/left.py", "mine = 1\n")  # someone's file beside: never taken
+        code, out, err = self.curated()
+        self.assertEqual(code, 0, err)
+        self.assertIn("1 proposal(s) left to the human, marked `- ask `", out)
+        with open(path, encoding="utf-8", newline="") as f:
+            self.assertEqual(f.read(), "- ask update use-case: loosen the Must (ask: which way)\r\n"
+                                       "- now update db: the human's\r\n- ask create logging: the human's, from before\r\n")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "curated errors: written from src/cart.py")
+        shown = self.git("show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertEqual(sorted(shown), [".claude/skills/conventions/SKILL.md", ".claude/skills/conventions/references/errors.md",
+                                         self.PROPOSALS])
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? src/left.py")
+        os.remove(os.path.join(self.dir, "src/left.py"))
+        self.assertEqual(self.next()["action"], "conventions")  # `- now ` is the human's, before the next slice
+        self.write(self.PROPOSALS, "- ask update use-case: loosen the Must\n- ask create logging: the human's\n")
+        self.commit("conventions: db decided")
+        d = self.next()  # the same curation is not asked again: what is left rides
+        self.assertEqual((d["action"], d["slice"], d["proposals"]), ("start", "02-more", 2))
+
+    def test_a_curator_that_touched_nothing_still_ends_the_curation(self):
+        self.landed("- create errors: typed\n- create message: a feature, reject: behavior\n")
+        code, out, err = self.curated("nothing written: both left")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read(self.PROPOSALS), "- ask create errors: typed\n- ask create message: a feature, reject: behavior\n")
+        self.assertEqual(self.next()["action"], "start")
+        code, out, _ = self.curated("again")
+        self.assertEqual(code, 0)
+        self.assertIn("nothing to commit", out)
+
+    def test_curated_refuses_a_skill_that_does_not_hold_and_puts_the_proposals_back(self):
+        before = "- create errors: typed\n"
+        self.landed(before)
+        self.write(".claude/skills/conventions/references/errors.md", "# errors\n\n## Must\n- typed\n")
+        code, _, err = self.curated()
+        self.assertEqual(code, 1)
+        self.assertIn("the skill does not hold together", err)
+        self.assertIn("references/errors.md: no ## Where", err)
+        self.assertEqual(self.read(self.PROPOSALS), before)  # still the curator's: `next` sends it again
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "landed")
+
+    def test_a_refusal_after_the_curator_took_its_lines_out_still_asks_for_the_curation(self):
+        self.landed("- create errors: typed\n")
+        self.write(self.PROPOSALS, "")  # carried out: its line is gone
+        self.write(".claude/skills/conventions/references/errors.md", (TOPIC % "errors").replace("none yet", "`src/gone.py`"))
+        self.write(".claude/skills/conventions/SKILL.md", "---\nname: conventions\n---\n\n## Kinds — cross-cutting\n"
+                   "- errors → `references/errors.md`\n")
+        code, _, err = self.curated()
+        self.assertEqual(code, 1)
+        self.assertIn("cites src/gone.py, which does not exist", err)
+        d = self.next()  # not `start` on a dirty tree: the work on disk is the curator's to finish
+        self.assertEqual((d["action"], d["proposals"]), ("curate", 1))
+        self.assertIn("- curate: unfinished", self.read(self.PROPOSALS))
+        self.assertEqual(self.curated()[0], 1)  # refused again: one line, not two
+        self.assertEqual(self.read(self.PROPOSALS).count("- curate:"), 1)
+        self.write("src/gone.py", "x = 1\n")
+        self.commit("the file it cites")
+        code, out, err = self.curated()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read(self.PROPOSALS), "")
+        self.assertNotIn("left to the human", out)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.next()["action"], "start")
+
+    def test_a_skill_someone_is_writing_holds_the_curator(self):
+        self.landed("- create errors: typed\n")
+        self.write(".claude/skills/conventions/references/logging.md", TOPIC % "logging")  # the human's, half done
+        d = self.next()
+        self.assertEqual(d["action"], "wait")
+        self.assertIn("someone is writing the conventions skill (.claude/skills/conventions/references/logging.md", d["reason"])
+        self.commit("conventions: logging, by hand")
+        self.assertEqual(self.next()["action"], "curate")
+
+    def test_curated_checks_a_skill_it_did_not_change(self):
+        self.write("src/cart.py", "x = 1\n")
+        self.write(".claude/skills/conventions/references/errors.md", (TOPIC % "errors").replace("none yet", "`src/cart.py`"))
+        self.landed("")
+        self.git("rm", "-q", "src/cart.py")
+        self.commit("a slice moved the file the skill cites")
+        code, _, err = self.curated("nothing to do")
+        self.assertEqual(code, 1)
+        self.assertIn("cites src/cart.py, which does not exist", err)
+
+    def test_curated_never_runs_under_a_slice_nor_without_a_skill(self):
+        self.started()
+        self.write(self.PROPOSALS, "- create errors: typed\n")
+        code, _, err = self.curated()
+        self.assertEqual(code, 1)
+        self.assertIn("01-cart is in doing: the skill changes between slices", err)
+        self.assertEqual(self.read(self.PROPOSALS), "- create errors: typed\n")
+        self.assertEqual(self.next()["action"], "build")  # a doing slice is never held by a proposal
+
+    def test_the_first_curation_writes_the_skill_before_the_model_slice(self):
+        os.remove(os.path.join(self.dir, ".claude/skills/conventions/SKILL.md"))
+        self.slice("01-cart", kind="model")
+        self.write(self.PROPOSALS, "- create errors [cross-cutting]: Must typed — the stack's guide\n")
+        self.commit("skeleton")
+        self.assertEqual(self.next()["action"], "curate")
+        code, _, err = self.curated()
+        self.assertEqual(code, 1)
+        self.assertIn("no .claude/skills/conventions/SKILL.md: the first curation writes the skill", err)
+        self.write(self.PROPOSALS, "")
+        self.write(".claude/skills/conventions/references/errors.md", TOPIC % "errors")
+        self.write(".claude/skills/conventions/SKILL.md", "---\nname: conventions\n---\n\n## Kinds — cross-cutting\n"
+                   "- errors → `references/errors.md`\n")
+        code, _, err = self.curated()
+        self.assertEqual(code, 0, err)
+        d = self.next()
+        self.assertEqual((d["action"], d["slice"]), ("start", "01-cart"))
+
+    def test_a_curated_commit_typed_under_a_slice_is_not_the_humans(self):
+        self.started()
+        self.write(".claude/skills/conventions/references/errors.md", TOPIC % "errors")
+        self.write("src/cart.py", "x = 1\n")
+        self.commit("curated errors: loosened by the builder itself")
+        code, out, _ = self.check("--base", parse_base(self.read(".mismagent/slices/doing/01-cart.md")))
+        self.assertEqual(code, 1)
+        self.assertIn("the human's file", out)
+
+
+class Recipes(Repo):
+    """A recipe — the steps of a gesture slices repeat — is a third part of the skill: neither a kind (no
+    category, not in a review) nor a practice."""
+
+    RECIPE = "# add a tool\n\n## When\nA slice adds a tool.\n## Steps\n1. `src/tools/new_tool.py` — use-case\n## Example\n`src/cart.py`\n"
+    INDEX = ("---\nname: conventions\n---\n\n## Kinds — local\n- use-case → `references/use-case.md`\n\n"
+             "## Recipes\n- a slice adds a tool → `references/recipes/add-a-tool.md`\n")
+
+    def skill(self, recipe=None, index=None):
+        self.write("src/cart.py", "x = 1\n")
+        self.write(".claude/skills/conventions/references/use-case.md", TOPIC % "use-case")
+        self.write(".claude/skills/conventions/references/recipes/add-a-tool.md", recipe or self.RECIPE)
+        self.write(".claude/skills/conventions/SKILL.md", index or self.INDEX)
+        self.commit("conventions: a recipe")
+        return self.check()
+
+    def test_a_recipe_is_green_is_no_kind_and_is_no_malformed_topic(self):
+        code, out, _ = self.skill()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("add-a-tool", out)
+        self.slice("01-cart")
+        self.commit()
+        self.assertEqual(self.next()["action"], "start")  # not the catalog's
+        self.started("02-more", examples="EX-2")
+        base = parse_base(self.read(".mismagent/slices/doing/02-more.md"))
+        self.write("src/cart.py", "x = 2\n")
+        self.commit("work")
+        out = self.mm("gate", "--base", base)[1]
+        self.assertIn("conventions: 1 kind(s) in .claude/skills/conventions/references/ (use-case)", out)
+
+    def test_a_recipe_without_its_sections_or_its_files_or_its_line_in_the_index_is_refused(self):
+        code, out, _ = self.skill(recipe="# add a tool\n\n## Must\n- x\n## Never\n- y\n")
+        self.assertEqual(code, 1)
+        self.assertIn("recipes/add-a-tool.md: no ## When, ## Steps, ## Example (a recipe has ## When, ## Steps, ## Example)", out)
+        code, out, _ = self.skill(recipe=self.RECIPE.replace("`src/cart.py`", "`src/gone.py`"))
+        self.assertEqual(code, 1)
+        self.assertIn("recipes/add-a-tool.md: cites src/gone.py, which does not exist", out)
+        self.assertNotIn("src/tools", out)  # a step names a file to come
+        for index in (self.INDEX.split("## Recipes")[0],
+                      self.INDEX.replace("## Recipes", "<!-- references/recipes/add-a-tool.md -->\n\n## Recipes\n- none\n\n## Old")):
+            code, out, _ = self.skill(index=index)
+            self.assertEqual(code, 1)
+            self.assertIn("recipes/add-a-tool.md: not linked from .claude/skills/conventions/SKILL.md", out)
 
 
 class Base(Repo):

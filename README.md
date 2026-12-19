@@ -130,7 +130,19 @@ subjects, a suppression sensor blind outside Python/JS/Go, gaps in the git guard
 ([plan](docs/rationale/v0.7.28-plan.md)). 0.7.29 cuts two costs measured on the projects built
 with the method: the gate ran three times a round on the same code (wiki_planet: 831 s each), and
 the conductor's session, never compacted, read more tokens than the builders
-([plan](docs/rationale/v0.7.29-plan.md)).
+([plan](docs/rationale/v0.7.29-plan.md)). 0.7.30 makes the conventions phase do what it was for — skills that let builders write faster
+and get it right, without stopping the flow ([plan](docs/rationale/v0.7.30-plan.md)). Agents
+only proposed and the human wrote: on a project started with 0.7.29 the skill stayed where the
+documents had left it while 18 proposals waited, and 23 slice reviews of 23, on two projects,
+opened no topic of it (`bench/reads.py`). Now a **curator** writes the skill from the landed code
+between slices — a topic, a **recipe** (the steps of a gesture slices repeat across kinds), a fix
+to one the code left behind, or nothing — and the human reads it after, in
+`/mismagent:conventions`; what would change a rule it leaves to them (`- ask `). A topic's
+*Example* is real files, one per case, three at most, never a copy kept in the skill. And a slice
+review shows the skill it checked: `mm gate --base` names the kinds and the review table,
+`mm review` refuses a slice review that names no kind with a file of the diff. The numbers to
+read at the next release: slice reviews that open no topic, builders' tool calls and rounds after
+a recipe against before, proposals waiting for the human.
 
 ## The design, in three layers
 | file | layer |

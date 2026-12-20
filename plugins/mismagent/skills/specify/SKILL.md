@@ -152,13 +152,19 @@ For each capability of the release:
    release is reviewed and tagged only with none open (`mm` holds it on them).
 
 Ask a few questions at a time, grouped, each with your proposal, so the human can answer "ok".
+Where the options differ in what they cost to build (a slice before the others, a test per value, a
+dependency), each says it; a detail the design system or the artboard already settles is no question.
 
 ## 3. Examples
 `.mismagent/examples/<capability>.md` — one file per capability (what the user can do, in the
 domain's words: `delete-project.md`), across releases:
 `| id | given | when | then | rule | req | release |` — ids `EX-<n>`, unique across the files, never
 reused; concrete values;
-falsifiable; `req` = the requirement it proves. A changed rule never rewrites a released example:
+falsifiable; `req` = the requirement it proves. The `then` is what the user sees happen or can do,
+in the domain's words. How it looks — sizes, spacing, strokes, colours, fonts — is the artboard's
+and the design system's (the slice's `Design:`), never a `then`: what a `then` states, a test must
+prove. The exception is a value the user depends on (a contrast ratio, a smallest text
+size): one example for the rule, not one per element. A changed rule never rewrites a released example:
 add the new one and append `(superseded by EX-<n>)` to the old one's `then`. An old single
 `examples.md`: split it by capability with the human first (`mm check` warns until you do).
 
@@ -196,7 +202,11 @@ over size, a suppression) is the builder's and does not hold the close. No spec 
 
 ## 6. A bug, the short way
 A bug is behavior the human did not agree, seen in the running program. No intake, no stack, no
-release cut: one example and one slice.
+release cut: one example and one slice. A look difference alone (a size, a spacing, a glyph unlike
+the artboard) is no bug and gets no slice of its own: one line in the todo slice whose `Design:`
+next shows that screen; none → the human sees it at confirm. Only when they want it built by
+itself: an example in words (what the user sees) and a feature slice in its turn, never a fix,
+which starts before every other slice.
 1. **Reproduce it in words**, with real values: what was done, what happened, what should have
    happened — the human's words; what you can reproduce yourself (a command, a test you run now),
    with its output as evidence. Unreproduced and the human unsure → it stays a question, never a slice.

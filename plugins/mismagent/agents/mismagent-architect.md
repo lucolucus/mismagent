@@ -179,8 +179,9 @@ and the release file cite with those that amend or supersede them (they name it)
    release in the dispatch, `Examples:` empty; `NN` continues the highest number under
    `.mismagent/slices/`), most valuable first, at most five: each says what changes, where, the
    rule it serves, how behavior is kept (suite green; characterization tests first where a touched
-   path has none). A refactor changes **structure only**: a look difference the release review
-   counted (`LOOK:`) is the human's at confirm — neither a slice nor a question. A `RISK:` note (a
+   path has none). A refactor changes **structure only**: a look difference — one the release review
+   counted (`LOOK:`), or a look note of a slice — is the human's at confirm, neither a slice nor a
+   question; a look note becomes a line in the todo slice that next shows that screen, else it is dropped. A `RISK:` note (a
    wrong result) or a behavior difference you find is never a slice you queue — it is behavior, so
    it needs an example: one `- ` line under `## Open questions` of the release it affects (the current one if
    it should hold its confirm, else the next; create `releases/R<n>.md` with its goal line if it

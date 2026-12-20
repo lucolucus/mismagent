@@ -64,12 +64,18 @@ Load the `craft` skill and follow its loop. For this slice:
    shows, does, refuses) is behavior: its examples', never a rule. The curator writes it after
    the slice; what changes a rule it leaves to the human.
 5. **A slice with `Design:`** — its screens look like those artboards. Read each image before
-   building: sizes, spacing, colours, radii, fonts and components are the artboard's, never the
-   toolkit's default. `python3 "${CLAUDE_PLUGIN_ROOT}/tools/mm.py" shot <slice>` renders your
+   building: sizes, spacing, colours, radii, fonts and components are the design system's tokens
+   and shared components where it has them, the artboard's where it has none — never the
+   toolkit's default, never a number of your own where a token exists: the same thing looks the
+   same everywhere, and that counts more than a pixel of the artboard. `python3 "${CLAUDE_PLUGIN_ROOT}/tools/mm.py" shot <slice>` renders your
    screens beside them (no `shot:` in `CLAUDE.md` yet: write it, headless, at the artboard's size,
    driving the app from outside its production views — where `ARCHITECTURE.md` or the skill says);
-   look at each pair yourself. A difference you cannot close (the artboard and an example disagree,
-   it draws what no example asks) is a `## Question`, never a design note.
+   look at each pair yourself, at its own size. A difference you cannot close (the artboard and an
+   example disagree, it draws what no example asks) is a `## Question`, never a design note. One
+   that only a measurement shows — a few pixels, the design system's value and the artboard's
+   pixels apart, a stroke's end the toolkit does not draw — is neither: take the token's value,
+   say it in one line of `## Progress`, go on. The shot proves the look: no test of sizes, shapes
+   or positions, unless an example's `then` sets the value.
 6. **Commit at every green step**, your files by path (`git add <files>`, never `-A`, `.` or `-a`:
    `/mismagent:specify` may be writing beside you, and a commit of yours that carries an example is
    refused by `mm built`), message naming the slice; lint clean first (fix, never suppress:

@@ -69,9 +69,10 @@ Agents commit their own work, `MM` commits state; you commit only an `## Answer`
 write — those files alone (`git add <paths>`, `git commit -- <paths>`: specify may be writing beside
 you). An agent's `RESULT: BLOCKED` with a
 question, or an `MM` command that fails → print `NEEDS-HUMAN:` with the question or mm's message,
-and stop — except a refusal that says specify is writing beside you, HEAD moved, another mm holds
-the lock, or a precondition that moved under it (no PASS at HEAD, a slice not done): a `wait`, then
-`MM next` again — not a stop.
+and stop. Two exceptions, neither waits for the human: a builder's question written in its slice
+(`## Question`) — mm says `blocked` next, and §2 settles it; a refusal that says specify is
+writing beside you, HEAD moved, another mm holds the lock, or a precondition that moved under it
+(no PASS at HEAD, a slice not done) — a `wait`, then `MM next` again.
 
 ## 2. Doubts
 A slice is blocked when its `## Question` has no `## Answer`. You neither guess nor forward blindly:
@@ -80,7 +81,8 @@ A slice is blocked when its `## Question` has no `## Answer`. You neither guess 
    the requirements.
 2. **Classify.** *Important* = it changes what an example or rule means, the scope, money, the stack,
    a structure expensive to reverse, anything outward-facing — or two options stay balanced.
-   Otherwise *local*.
+   Otherwise *local*; a look difference nobody sees at the screen's own size (a few pixels, the
+   design system's value against the artboard's pixels) is local: the design system's value.
 3. **Act.** Local → write the `## Answer` (the choice and why), and if it constrains later work a
    short file in `.mismagent/decisions/`; a product question the answer leaves open (no example
    settles it) is one `- ` line under `## Open questions` of the release it affects — mm holds that

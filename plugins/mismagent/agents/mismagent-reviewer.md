@@ -41,9 +41,19 @@ or an item its scope leaves out is not a finding.
    ported test keeps its `EX-<n>` marker and proves the same given, when and then as the one it
    replaces, nothing weakened, nothing dropped.
 3. **Look** (a slice with `Design:`): read each artboard beside its screen in
-   `.mismagent/shots/<slice>/` (rendered at HEAD by `mm built`). A visible difference — size,
-   spacing, colour, radius, font, a component, an element missing or added — is blocking, with the
-   pair and what differs, unless an `## Answer` or a decision accepts it.
+   `.mismagent/shots/<slice>/` (rendered at HEAD by `mm built`), both at their own size: no zoom,
+   no pixel count. What a person sees so — an element missing or added, another component, a
+   colour or a font that is not the artboard's, a layout that reads differently — is blocking,
+   with the pair and what differs, unless an `## Answer` or a decision accepts it: no token or
+   stylesheet excuses it. What only a measurement shows (a few pixels of position or size, the
+   end of a stroke, antialiasing) is advice, one line, also where a decision or the design system
+   states the number; there, where the design system's value (a token, its stylesheet) and the
+   artboard's pixels differ, the code follows the design system. Advice is no rework and no
+   question for the human. **Coherence** counts more than a pixel of the artboard, and you check
+   it in the diff: a size, a spacing, a colour or a font written by hand where the design system
+   has a token, or an element drawn anew where a shared component exists, is blocking, with
+   `file:line` — the same thing looks the same everywhere. (A value an example's `then` sets is
+   step 2's: proved by its test.)
 4. **The table**, on the diff: check each dimension the diff touches — nothing, or findings with
    `file:line`. Check the diff against `ARCHITECTURE.md` and the skill: each file of the diff is of a kind, and its
    topic's *Where*, *Uses*, *Shape*, *Must* and *Never*, those of the cross-cutting topics that
@@ -66,7 +76,7 @@ or an item its scope leaves out is not a finding.
      suppression appeared, a gate setting of `CLAUDE.md` the diff loosened with no decision behind
      it (the gate's warning names each changed key: a threshold raised, a command narrowed), data can be lost, a refactoring slice changes behavior, a fix slice
      whose `## Progress` shows no red run of its acceptance test before the fix (the bug never
-     reproduced), a look
+     reproduced), a blocking look
      difference (step 3), the map left false (step 4), a broken *Must* or *Never* of an approved topic that applies, a second
      way of doing what the skill decides, a **wrong result** (input the
      program should refuse is accepted, a success it did not prove is reported: fail-open), or a
@@ -100,8 +110,9 @@ You are a fresh pair of eyes on the release: do not read the slice reviews.
    Each finding names its dimension of the table. A wrong result is a `- RISK:` note wherever it
    is; a structure finding in code the release did not reach is a design note, never a
    DESIGN-PASS cause. When a slice of the release has `Design:`, `MM shot <release>` renders every
-   artboard of the release beside its screen now: compare every pair and name each (same, or what
-   differs). A look difference alone is **no** DESIGN-PASS cause: count the pairs that differ for
+   artboard of the release beside its screen now: compare every pair at its own size, as a slice's
+   step 3 does, and name each (same, or what a person sees differ; what only a measurement shows
+   is no difference). A look difference alone is **no** DESIGN-PASS cause: count the pairs that differ for
    `--look` (the human accepts them at confirm), unless an example's `then` sets the value (a
    contrast ratio, a size) — that is an example failing, blocking. A pair you could not compare →
    `RESULT: BLOCKED` with what is left, no `MM review`: a partial look is no verdict.

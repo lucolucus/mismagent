@@ -142,7 +142,13 @@ to one the code left behind, or nothing — and the human reads it after, in
 review shows the skill it checked: `mm gate --base` names the kinds and the review table,
 `mm review` refuses a slice review that names no kind with a file of the diff. The numbers to
 read at the next release: slice reviews that open no topic, builders' tool calls and rounds after
-a recipe against before, proposals waiting for the human.
+a recipe against before, proposals waiting for the human. 0.7.31 gives the look a sense of
+proportion ([plan](docs/rationale/v0.7.31-plan.md)): on that project a drawn close cross took 26
+minutes, three rounds and four questions to the human, over 2 pixels and the ends of a 1.5 px
+stroke. A slice review now reads artboard and screen at their own size: what a person sees blocks,
+what only a measurement shows is advice and no question; a value written by hand where the design
+system has a token blocks (coherence before the artboard's pixel); an example's `then` holds no
+look measure; a look difference alone is no fix slice.
 
 ## The design, in three layers
 | file | layer |
